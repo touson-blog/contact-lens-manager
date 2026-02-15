@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>コンタクトレンズ交換管理</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(to bottom right, #EFF6FF, #E0E7FF);
+            min-height: 100vh;
+            padding: 16px;
+            padding-bottom: 80px;
+        }
+        
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+            padding-top: 16px;
+        }
+        
+        .icon {
+            width: 64px;
+            height: 64px;
+            background: #3B82F6;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 12px;
+            font-size: 32px;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            color: #1F2937;
+            margin-bottom: 4px;
+        }
+        
+        .header p {
+            color: #6B7280;
+            font-size: 14px;
+        }
+        
+        .next-date-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            padding: 24px;
+            margin-bottom: 24px;
+            border: 2px solid #BFDBFE;
+        }
+        
+        .next-date-card .label {
+            font-size: 14px;
+            color: #6B7280;
+            margin-bottom: 8px;
+        }
+        
+        .next-date-card .date {
+            font-size: 28px;
+            font-weight: bold;
+            color: #2563EB;
+            margin-bottom: 12px;
+        }
+        
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            background: linear-gradient(to right, #EFF6FF, #E0E7FF);
+            font-weight: 600;
+        }
+        
+        .status-badge.today {
+            background: linear-gradient(to right, #FEF3C7, #FDE68A);
+            color: #D97706;
+        }
+        
+        .status-badge.overdue {
+            background: linear-gradient(to right, #FEE2E2, #FECACA);
+            color: #DC2626;
+        }
+        
+        .add-button {
+            width: 100%;
+            background: linear-gradient(to right, #3B82F6, #6366F1);
+            color: white;
+            border: none;
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .add-button:active {
+            transform: scale(0.98);
+        }
+        
+        .form-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+        
+        .form-card h3 {
+            font-size: 18px;
+            color: #1F2937;
+            margin-bottom: 16px;
+        }
+        
+        .form-group {
+            margin-bottom: 16px;
+        }
+        
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: #374151;
+            margin-bottom: 8px;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #D1D5DB;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        
+        .form-buttons {
+            display: flex;
+            gap: 12px;
+        }
+        
+        .btn-primary {
+            flex: 1;
+            background: #3B82F6;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        
+        .btn-secondary {
+            padding: 12px 24px;
+            border: 1px solid #D1D5DB;
+            background: white;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        
+        .history-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            padding: 24px;
+        }
+        
+        .history-card h2 {
+            font-size: 18px;
+            color: #1F2937;
+            margin-bottom: 16px;
+        }
+        
+        .history-empty {
+            text-align: center;
+            color: #9CA3AF;
+            padding: 32px 0;
+        }
+        
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+            background: #F9FAFB;
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+        
+        .history-item-info p:first-child {
+            font-weight: 600;
+            color: #1F2937;
+            margin-bottom: 4px;
+        }
+        
+        .history-item-info p:last-child {
+            font-size: 14px;
+            color: #6B7280;
+        }
+        
+        .delete-btn {
+            background: #FEE2E2;
+            color: #DC2626;
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 18px;
+        }
+        
+        .info-box {
+            margin-top: 24px;
+            padding: 16px;
+            background: #EFF6FF;
+            border-radius: 8px;
+        }
+        
+        .info-box p {
+            font-size: 14px;
+            color: #374151;
+            line-height: 1.6;
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- ヘッダー -->
+        <div class="header">
+            <div class="icon">📅</div>
+            <h1>コンタクトレンズ交換管理</h1>
+            <p>2週間使い捨てタイプ</p>
+        </div>
+        
+        <!-- 次回交換日表示 -->
+        <div id="nextDateCard" class="next-date-card hidden">
+            <div class="label">次回交換日</div>
+            <div class="date" id="nextDate"></div>
+            <div class="status-badge" id="statusBadge">
+                <span id="statusText"></span>
+            </div>
+        </div>
+        
+        <!-- 追加ボタン -->
+        <button id="addButton" class="add-button">
+            ➕ 交換日を記録
+        </button>
+        
+        <!-- 追加フォーム -->
+        <div id="formCard" class="form-card hidden">
+            <h3>交換日を記録</h3>
+            <div class="form-group">
+                <label>交換した日</label>
+                <input type="date" id="dateInput">
+            </div>
+            <div class="form-buttons">
+                <button class="btn-primary" id="saveButton">記録する</button>
+                <button class="btn-secondary" id="cancelButton">キャンセル</button>
+            </div>
+        </div>
+        
+        <!-- 履歴 -->
+        <div class="history-card">
+            <h2>交換履歴</h2>
+            <div id="historyList"></div>
+        </div>
+        
+        <!-- 説明 -->
+        <div class="info-box">
+            <p>💡 使い方: 「交換日を記録」ボタンを押して、コンタクトレンズを交換した日を記録してください。次回の交換日(14日後)が自動的に計算されます。</p>
+        </div>
+    </div>
+    
+    <script>
+        // データ管理
+        let records = [];
+        
+        // DOM要素
+        const addButton = document.getElementById('addButton');
+        const formCard = document.getElementById('formCard');
+        const dateInput = document.getElementById('dateInput');
+        const saveButton = document.getElementById('saveButton');
+        const cancelButton = document.getElementById('cancelButton');
+        const nextDateCard = document.getElementById('nextDateCard');
+        const historyList = document.getElementById('historyList');
+        
+        // 初期化
+        function init() {
+            loadRecords();
+            updateUI();
+            
+            // 今日の日付を初期値に設定
+            const today = new Date().toISOString().split('T')[0];
+            dateInput.value = today;
+        }
+        
+        // ローカルストレージから読み込み
+        function loadRecords() {
+            const saved = localStorage.getItem('contactLensRecords');
+            if (saved) {
+                records = JSON.parse(saved);
+            }
+        }
+        
+        // ローカルストレージに保存
+        function saveRecords() {
+            localStorage.setItem('contactLensRecords', JSON.stringify(records));
+        }
+        
+        // 次回交換日を計算
+        function calculateNextDate(dateStr) {
+            const date = new Date(dateStr);
+            date.setDate(date.getDate() + 14);
+            return date.toISOString().split('T')[0];
+        }
+        
+        // 日付フォーマット
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            const month = date.getMonth() + 1;
+            const day = date.getDate();
+            const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+            const weekday = weekdays[date.getDay()];
+            return `${month}月${day}日(${weekday})`;
+        }
+        
+        // 残り日数を計算
+        function getDaysUntil(dateStr) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const targetDate = new Date(dateStr);
+            targetDate.setHours(0, 0, 0, 0);
+            const diffTime = targetDate - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            return diffDays;
+        }
+        
+        // UI更新
+        function updateUI() {
+            // 次回交換日カード
+            if (records.length > 0) {
+                const latest = records[0];
+                nextDateCard.classList.remove('hidden');
+                document.getElementById('nextDate').textContent = formatDate(latest.nextDate);
+                
+                const daysUntil = getDaysUntil(latest.nextDate);
+                const statusBadge = document.getElementById('statusBadge');
+                const statusText = document.getElementById('statusText');
+                
+                if (daysUntil === 0) {
+                    statusBadge.className = 'status-badge today';
+                    statusText.textContent = '⚠️ 今日が交換日です!';
+                } else if (daysUntil > 0) {
+                    statusBadge.className = 'status-badge';
+                    statusText.textContent = `✓ あと${daysUntil}日`;
+                } else {
+                    statusBadge.className = 'status-badge overdue';
+                    statusText.textContent = `⚠️ ${Math.abs(daysUntil)}日過ぎています`;
+                }
+            } else {
+                nextDateCard.classList.add('hidden');
+            }
+            
+            // 履歴リスト
+            if (records.length === 0) {
+                historyList.innerHTML = '<div class="history-empty">まだ記録がありません</div>';
+            } else {
+                historyList.innerHTML = records.map((record, index) => `
+                    <div class="history-item">
+                        <div class="history-item-info">
+                            <p>${formatDate(record.date)}</p>
+                            <p>次回: ${formatDate(record.nextDate)}</p>
+                        </div>
+                        <button class="delete-btn" onclick="deleteRecord(${index})">🗑️</button>
+                    </div>
+                `).join('');
+            }
+        }
+        
+        // 記録追加
+        function addRecord() {
+            const date = dateInput.value;
+            if (!date) return;
+            
+            const newRecord = {
+                id: Date.now(),
+                date: date,
+                nextDate: calculateNextDate(date)
+            };
+            
+            records.unshift(newRecord);
+            saveRecords();
+            updateUI();
+            
+            // フォームを閉じる
+            formCard.classList.add('hidden');
+            addButton.classList.remove('hidden');
+        }
+        
+        // 記録削除
+        function deleteRecord(index) {
+            if (confirm('この記録を削除しますか?')) {
+                records.splice(index, 1);
+                saveRecords();
+                updateUI();
+            }
+        }
+        
+        // イベントリスナー
+        addButton.addEventListener('click', () => {
+            formCard.classList.remove('hidden');
+            addButton.classList.add('hidden');
+        });
+        
+        cancelButton.addEventListener('click', () => {
+            formCard.classList.add('hidden');
+            addButton.classList.remove('hidden');
+        });
+        
+        saveButton.addEventListener('click', addRecord);
+        
+        // 初期化実行
+        init();
+    </script>
+</body>
+</html>
