@@ -4,6 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>コンタクトレンズ交換管理</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#3B82F6">
+    <link rel="icon" href="icons/icon-192.png">
+    <script src="config.js"></script>
     <style>
         * {
             margin: 0;
@@ -242,6 +246,24 @@
             line-height: 1.6;
         }
         
+        .notify-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            padding: 16px 24px;
+            margin-bottom: 24px;
+        }
+
+        .notify-card .notify-status {
+            font-size: 14px;
+            color: #374151;
+            margin-bottom: 12px;
+        }
+
+        .notify-card .form-buttons button {
+            font-size: 14px;
+        }
+
         .hidden {
             display: none;
         }
@@ -283,6 +305,16 @@
             </div>
         </div>
         
+        <!-- 通知設定 -->
+        <div class="notify-card">
+            <div class="notify-status" id="notifyStatus">🔔 通知: 確認中…</div>
+            <div class="form-buttons">
+                <button class="btn-primary" id="notifyEnableButton">通知を有効にする</button>
+                <button class="btn-secondary hidden" id="notifyTestButton">テスト</button>
+                <button class="btn-secondary hidden" id="notifyDisableButton">解除</button>
+            </div>
+        </div>
+
         <!-- 履歴 -->
         <div class="history-card">
             <h2>交換履歴</h2>
@@ -313,10 +345,121 @@
             loadRecords();
             updateUI();
             
-            // 今日の日付を初期値に設定
-            const today = new Date().toISOString().split('T')[0];
-            dateInput.value = today;
+            // 今日の日付を初期値に設定（ローカル日付。toISOStringだと朝9時前は前日になる）
+            const now = new Date();
+            const pad = (n) => String(n).padStart(2, '0');
+            dateInput.value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+
+            initPush();
         }
+
+        // ===== プッシュ通知 =====
+        const notifyStatus = document.getElementById('notifyStatus');
+        const notifyEnableButton = document.getElementById('notifyEnableButton');
+        const notifyTestButton = document.getElementById('notifyTestButton');
+        const notifyDisableButton = document.getElementById('notifyDisableButton');
+        const pushSupported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+        let swRegistration = null;
+
+        function b64urlToUint8(s) {
+            const pad = '='.repeat((4 - (s.length % 4)) % 4);
+            const bin = atob((s + pad).replace(/-/g, '+').replace(/_/g, '/'));
+            return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+        }
+
+        async function api(path, body) {
+            const res = await fetch(window.PUSH_API_URL + path, {
+                method: body ? 'POST' : 'GET',
+                headers: body ? { 'Content-Type': 'application/json' } : undefined,
+                body: body ? JSON.stringify(body) : undefined,
+            });
+            if (!res.ok) throw new Error(`${path} ${res.status}`);
+            return res.json();
+        }
+
+        function currentNextDate() {
+            return records.length > 0 ? records[0].nextDate : null;
+        }
+
+        function setNotifyUI(enabled, message) {
+            notifyStatus.textContent = message;
+            notifyEnableButton.classList.toggle('hidden', enabled);
+            notifyTestButton.classList.toggle('hidden', !enabled);
+            notifyDisableButton.classList.toggle('hidden', !enabled);
+        }
+
+        async function initPush() {
+            if (!pushSupported) {
+                setNotifyUI(false, '🔕 このブラウザは通知に対応していません');
+                notifyEnableButton.disabled = true;
+                return;
+            }
+            try {
+                swRegistration = await navigator.serviceWorker.register('./sw.js');
+                const sub = await swRegistration.pushManager.getSubscription();
+                if (sub && Notification.permission === 'granted') {
+                    setNotifyUI(true, '🔔 通知: 有効（前日・当日・超過後は毎日 21時）');
+                    syncNextDate(); // 起動時にも交換日を同期
+                } else {
+                    setNotifyUI(false, '🔕 通知: 無効');
+                }
+            } catch (e) {
+                setNotifyUI(false, '⚠️ 通知の初期化に失敗: ' + e.message);
+            }
+        }
+
+        async function enablePush() {
+            try {
+                const perm = await Notification.requestPermission();
+                if (perm !== 'granted') {
+                    setNotifyUI(false, '🔕 通知が許可されていません（Chromeのサイト設定で許可してください）');
+                    return;
+                }
+                const { key } = await api('/vapid-public-key');
+                const sub = await swRegistration.pushManager.subscribe({
+                    userVisibleOnly: true,
+                    applicationServerKey: b64urlToUint8(key),
+                });
+                await api('/sync', { subscription: sub.toJSON(), nextDate: currentNextDate() });
+                setNotifyUI(true, '🔔 通知: 有効（前日・当日・超過後は毎日 21時）');
+            } catch (e) {
+                setNotifyUI(false, '⚠️ 通知の登録に失敗: ' + e.message);
+            }
+        }
+
+        async function syncNextDate() {
+            if (!swRegistration) return;
+            const sub = await swRegistration.pushManager.getSubscription();
+            if (!sub) return;
+            try {
+                await api('/sync', { subscription: sub.toJSON(), nextDate: currentNextDate() });
+            } catch (e) {
+                notifyStatus.textContent = '⚠️ 交換日の同期に失敗しました（次回起動時に再試行）';
+            }
+        }
+
+        async function testPush() {
+            const sub = await swRegistration.pushManager.getSubscription();
+            if (!sub) return;
+            try {
+                await api('/test', { subscription: sub.toJSON() });
+            } catch (e) {
+                alert('テスト通知の送信に失敗: ' + e.message);
+            }
+        }
+
+        async function disablePush() {
+            const sub = await swRegistration.pushManager.getSubscription();
+            if (sub) {
+                try { await api('/unsubscribe', { subscription: sub.toJSON() }); } catch (e) {}
+                await sub.unsubscribe();
+            }
+            setNotifyUI(false, '🔕 通知: 無効');
+        }
+
+        notifyEnableButton.addEventListener('click', enablePush);
+        notifyTestButton.addEventListener('click', testPush);
+        notifyDisableButton.addEventListener('click', disablePush);
         
         // ローカルストレージから読み込み
         function loadRecords() {
@@ -329,6 +472,7 @@
         // ローカルストレージに保存
         function saveRecords() {
             localStorage.setItem('contactLensRecords', JSON.stringify(records));
+            syncNextDate();
         }
         
         // 次回交換日を計算

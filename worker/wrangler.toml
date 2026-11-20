@@ -1,0 +1,20 @@
+name = "contact-lens-push"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# 毎日 21:00 JST (= 12:00 UTC)
+[triggers]
+crons = ["0 12 * * *"]
+
+[vars]
+ALLOWED_ORIGIN = "https://touson-blog.github.io"
+VAPID_SUBJECT = "mailto:REPLACE_ME@example.com"
+
+# `npx wrangler kv namespace create SUBS` の出力の id に置き換える
+[[kv_namespaces]]
+binding = "SUBS"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+# シークレット（wrangler secret put で登録）:
+#   VAPID_PUBLIC_KEY
+#   VAPID_PRIVATE_KEY
