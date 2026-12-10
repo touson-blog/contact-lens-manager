@@ -398,7 +398,7 @@
                 swRegistration = await navigator.serviceWorker.register('./sw.js');
                 const sub = await swRegistration.pushManager.getSubscription();
                 if (sub && Notification.permission === 'granted') {
-                    setNotifyUI(true, '🔔 通知: 有効（前日・当日・超過後は毎日 21時）');
+                    setNotifyUI(true, '🔔 通知: 有効（前日・当日・超過後は毎日 6時）');
                     syncNextDate(); // 起動時にも交換日を同期
                 } else {
                     setNotifyUI(false, '🔕 通知: 無効');
@@ -421,7 +421,7 @@
                     applicationServerKey: b64urlToUint8(key),
                 });
                 await api('/sync', { subscription: sub.toJSON(), nextDate: currentNextDate() });
-                setNotifyUI(true, '🔔 通知: 有効（前日・当日・超過後は毎日 21時）');
+                setNotifyUI(true, '🔔 通知: 有効（前日・当日・超過後は毎日 6時）');
             } catch (e) {
                 setNotifyUI(false, '⚠️ 通知の登録に失敗: ' + e.message);
             }
