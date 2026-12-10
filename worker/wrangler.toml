@@ -2,9 +2,9 @@ name = "contact-lens-push"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
 
-# 毎日 21:00 JST (= 12:00 UTC)
+# 毎日 06:00 JST (= 前日 21:00 UTC)
 [triggers]
-crons = ["0 12 * * *"]
+crons = ["0 21 * * *"]
 
 [vars]
 ALLOWED_ORIGIN = "https://touson-blog.github.io"
