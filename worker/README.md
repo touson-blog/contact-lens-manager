@@ -1,6 +1,6 @@
 # contact-lens-push (Cloudflare Worker)
 
-Sends a Web Push every day at 21:00 JST, based on the exchange date stored in KV.
+Sends a Web Push every day at 6:00 JST, based on the exchange date stored in KV.
 
 | Days until exchange | Notification |
 |---|---|
